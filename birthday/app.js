@@ -50,6 +50,7 @@ const controls = document.getElementById("controls");
 const status = document.getElementById("status");
 const cakeScreen = document.getElementById("cake-screen");
 const cakeEntry = document.getElementById("enter-cake");
+const countdown = document.getElementById("birthday-countdown");
 let recipient = null;
 let cardMessages = [];
 let cake = null;
@@ -307,7 +308,7 @@ document.addEventListener("fullscreenchange", () => {
   document.getElementById("fullscreen-label").textContent = document.fullscreenElement ? "还原" : "全屏";
 });
 document.addEventListener("keydown", event => {
-  if (document.querySelector('dialog[open]')) return;
+  if (!countdown.hidden || document.querySelector('dialog[open]')) return;
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.target.matches("input, textarea, select")) return;
   if (event.key.toLowerCase() === "r" && recipient && cakeScreen.hidden) replay();
@@ -317,16 +318,31 @@ document.addEventListener("keydown", event => {
 });
 new ResizeObserver(layout).observe(stage);
 updateMusicButton();
-initializeBirthday().catch(error => {
+Promise.all([initializeBirthday(), playCountdown()]).then(() => {
+  replay();
+  countdown.classList.add("is-leaving");
+  setTimeout(() => { countdown.hidden = true; }, 290);
+}).catch(error => {
+  countdown.hidden = true;
+  experience.hidden = false;
+  experience.inert = false;
   status.textContent = '祝福暂时没有加载成功，请刷新页面。';
   console.error(error);
 });
+
+async function playCountdown() {
+  const digit = document.getElementById("countdown-digit");
+  for (const value of [3, 2, 1]) {
+    digit.textContent = digit.dataset.digit = String(value);
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+}
 
 async function initializeBirthday() {
   const [profile, interaction, writing] = await Promise.all([
     import('./birthday-profile.js?v=3'),
     import('./heart-cards.js?v=1'),
-    import('./birthday-messages.js?v=1')
+    import('./birthday-messages.js?v=2')
   ]);
   // This is a keepsake for the 26th birthday; no full birth date is published.
   recipient = Object.freeze({ name: '萍', birthdayAge: 26, celebrationYear: 2026 });
@@ -340,5 +356,4 @@ async function initializeBirthday() {
   document.getElementById('recipient-greeting').textContent = '写给萍';
   document.getElementById('recipient-heart-note').textContent = '愿你喜欢的日子，慢慢多起来。';
   document.getElementById('cake-recipient-line').textContent = '给萍的二十六岁';
-  replay();
 }

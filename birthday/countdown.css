@@ -1,0 +1,126 @@
+.birthday-countdown {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 48%, #32202d 0%, #151421 38%, #090c15 83%);
+  transition: opacity .28s ease-out;
+}
+
+.birthday-countdown.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.countdown-sky,
+.countdown-sky::before,
+.countdown-sky::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.countdown-sky {
+  background-image:
+    radial-gradient(circle at 19% 22%, #fff4d6 0 1.2px, transparent 2.5px),
+    radial-gradient(circle at 61% 72%, #fff4d6ad 0 .8px, transparent 2px),
+    radial-gradient(circle at 77% 33%, #ffd6aa7a 0 1.9px, transparent 3px),
+    radial-gradient(circle at 44% 87%, #a2cbe496 0 1.4px, transparent 2.5px);
+  background-size: 143px 181px, 97px 137px, 211px 257px, 269px 223px;
+  background-position: 10px -39px, 18px 9px, -38px 13px, 74px -45px;
+  animation: birthday-stardust 3.5s ease-in-out infinite alternate;
+}
+
+.countdown-sky::before,
+.countdown-sky::after {
+  content: "";
+  inset: auto;
+  width: clamp(21px, 5vmin, 52px);
+  aspect-ratio: 1;
+  clip-path: polygon(50% 0, 62% 34%, 100% 39%, 73% 63%, 80% 100%, 50% 80%, 18% 100%, 26% 63%, 0 39%, 38% 34%);
+  background: #f18a89;
+}
+
+.countdown-sky::before {
+  top: 28%;
+  left: 19%;
+  transform: rotate(-19deg);
+  opacity: .82;
+}
+
+.countdown-sky::after {
+  top: 61%;
+  right: 16%;
+  transform: rotate(18deg) scale(.72);
+  background: #ffd199;
+  opacity: .72;
+}
+
+.countdown-candle {
+  --candle-size: clamp(130px, 43vmin, 310px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateY(-2vh);
+}
+
+.countdown-flame {
+  z-index: 1;
+  width: calc(var(--candle-size) * .165);
+  height: calc(var(--candle-size) * .235);
+  transform-origin: 50% 90%;
+  border-radius: 85% 15% 47% 53% / 74% 24% 76% 26%;
+  background: radial-gradient(ellipse at 37% 75%, #fffbd9 0 16%, #ffd469 40%, #ff8b50 68%, #e85460 100%);
+  box-shadow: 0 0 20px #ffa341a8, 0 0 65px #ff85446a;
+  animation: birthday-flame .52s ease-in-out infinite alternate;
+}
+
+.countdown-wick {
+  width: max(3px, calc(var(--candle-size) * .019));
+  height: calc(var(--candle-size) * .045);
+  background: #ba7862;
+  border-radius: 9px;
+}
+
+.countdown-digit {
+  position: relative;
+  isolation: isolate;
+  min-width: 1ch;
+  font: 900 var(--candle-size)/.84 "Arial Black", Arial, sans-serif;
+  text-align: center;
+  color: #ffca75;
+  filter: drop-shadow(0 6px 0 #b86a49) drop-shadow(0 0 22px #ffae613d);
+  -webkit-text-stroke: .027em #ffdf9a;
+}
+
+.countdown-digit::after {
+  content: attr(data-digit);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  -webkit-text-stroke: 0;
+  background-image: radial-gradient(circle at center, #fff4cf 0 .03em, transparent .036em), linear-gradient(155deg, #ffd987, #f9ad53 76%, #f7ba64);
+  background-size: .155em .155em, 100% 100%;
+  background-position: center, center;
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+@keyframes birthday-flame {
+  from { transform: rotate(-34deg) scale(.95, 1); }
+  to { transform: rotate(-23deg) scale(1.04, .92); }
+}
+
+@keyframes birthday-stardust {
+  from { transform: translateY(-7px); opacity: .76; }
+  to { transform: translateY(7px); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .birthday-countdown { transition: none; }
+  .countdown-sky, .countdown-flame { animation: none; }
+  .countdown-flame { transform: rotate(-28deg); }
+}
