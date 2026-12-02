@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111022">
+  <title>生日星河 · 演示预览</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    *{box-sizing:border-box}body{margin:0;color:#f6f0ff;background:radial-gradient(ellipse at 50% 0%,#352047 0%,#17142a 45%,#0c1020 100%);min-height:100svh;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}main{max-width:1060px;margin:auto;padding:38px 24px 28px}.eyebrow{font-size:10px;letter-spacing:4px;color:#cbacd8}header{display:flex;justify-content:space-between;align-items:end;gap:24px;margin:18px 0 24px}h1{font-size:clamp(28px,5vw,40px);font-weight:500;letter-spacing:3px;margin:0 0 10px}p{font-size:13px;color:#b7aec7;line-height:1.9;margin:0}.experience{display:inline-block;text-decoration:none;white-space:nowrap;color:#25192c;background:#f0d2ea;border-radius:999px;padding:13px 22px;font-size:13px}.switch{display:flex;gap:8px;margin-bottom:16px}button{font:inherit;cursor:pointer;color:#c4b9d2;border:1px solid #ffffff20;background:#ffffff05;padding:10px 19px;border-radius:999px;font-size:12px;min-height:42px}button[aria-pressed=true]{color:#f5d9f1;background:#e8a9d61a;border-color:#e8a9d66b}button:focus-visible,a:focus-visible{outline:2px solid #e8a9d6;outline-offset:4px}.player-wrap{border:1px solid #ffffff1f;border-radius:24px;padding:9px;background:#080b16;box-shadow:0 25px 90px #0005;text-align:center}video{display:block;max-width:100%;width:100%;max-height:76svh;margin:auto;border-radius:17px;background:#080b16}video.portrait{width:auto;max-width:100%;height:72svh}footer{font-size:11px;color:#8b839a;line-height:1.9;padding-top:20px;display:flex;justify-content:space-between;gap:20px}footer a{color:#bca5ca;text-decoration:none}#error{margin:14px 0;color:#efb7c8;font-size:12px}#error[hidden]{display:none}@media(max-width:600px){main{padding:27px 16px 24px}header{display:block;margin-top:20px}header p{font-size:12px}.experience{margin-top:18px;padding:12px 20px}h1{font-size:28px}.player-wrap{padding:5px;border-radius:20px}video{border-radius:15px}video.portrait{height:auto;max-height:72svh;width:100%}footer{display:block;font-size:10px}footer span{display:block;margin-top:5px}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">BIRTHDAY GALAXY · PREVIEW</div>
+  <header>
+    <div><h1>把生日，送进星河。</h1><p>先看一场小惊喜，再亲手做一份祝福。<br>约 45 秒 · 原作者演示 · 无背景音乐</p></div>
+    <a class="experience" href="./">亲自体验生日祝福 ↗</a>
+  </header>
+  <div class="switch" aria-label="演示版本">
+    <button id="mobile" aria-pressed="false">手机竖屏</button>
+    <button id="desktop" aria-pressed="false">电脑横屏</button>
+  </div>
+  <div class="player-wrap"><video id="player" controls playsinline preload="metadata" aria-label="生日祝福完整演示视频"></video></div>
+  <p id="error" role="status" hidden>视频暂时无法加载，请稍后刷新，或使用下方的原版视频链接。</p>
+  <footer>
+    <span>原项目：<a href="https://github.com/yanami-sec/birthday-galaxy" target="_blank" rel="noopener">yanami-sec / birthday-galaxy</a> · <a href="LICENSE">MIT License</a></span>
+    <span><a id="download" download>下载当前视频</a> · <a href="https://github.com/yanami-sec/birthday-galaxy/releases/tag/demo-v1" target="_blank" rel="noopener">原版视频</a></span>
+  </footer>
+</main>
+<script>
+  (()=>{
+    const player=document.getElementById('player');
+    function select(mode){
+      player.pause();
+      player.classList.toggle('portrait',mode==='mobile');
+      player.poster='media/demo-'+mode+'.jpg';
+      player.src='media/birthday-'+mode+'.mp4';
+      document.getElementById('download').href=player.src;
+      document.getElementById('error').hidden=true;
+      for(const id of ['mobile','desktop'])document.getElementById(id).setAttribute('aria-pressed',String(id===mode));
+      player.load();
+    }
+    for(const id of ['mobile','desktop'])document.getElementById(id).addEventListener('click',()=>select(id));
+    player.addEventListener('error',()=>document.getElementById('error').hidden=false);
+    select(matchMedia('(max-width:600px)').matches?'mobile':'desktop');
+  })();
+</script>
+</body>
+</html>
