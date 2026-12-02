@@ -1,20 +1,24 @@
 import { loadThree } from "./cake.js?v=3";
-import { DEFAULT_DESIGN, SWATCHES, normalizeDesign, randomDesign, buildCakeModel } from "./workshop-model.js?v=9";
-import { CATALOG } from "./cake-catalog.js?v=1";
+import { DEFAULT_DESIGN, SWATCHES, normalizeDesign, randomDesign, buildCakeModel } from "./workshop-model.js?v=10";
+import { CATALOG } from "./cake-catalog.js?v=2";
 import { MOODS, suggestRecipeName, recipeName as cleanRecipeName } from "./cake-inspiration.js?v=1";
 import { createGalaxyEffects, galaxyTexture } from "./galaxy-effects.js?v=6";
 import { createGalaxyBackdrop } from './galaxy-backdrop.js?v=2';
 import { animateGalaxySurface } from './animated-surface.js?v=1';
 import { RemixTimeline } from "./remix-timeline.js?v=5";
-import { getRecipient, cakeGreeting, birthdayBlessing } from './birthday-profile.js?v=2';
+import { getRecipient } from './birthday-profile.js?v=3';
+import { wishMessages } from './birthday-messages.js?v=1';
+import { createCelebrationSky } from './celebration-sky.js?v=1';
 
-const STORAGE_KEY = "birthday-galaxy-cake-v2";
-const RECIPIENT_KEY='birthday-cake-recipient-v1';
+const STORAGE_KEY = "birthday-galaxy-apple-v1";
+const RECIPIENT_KEY='birthday-apple-recipient-v1';
 export async function createWorkshop(container) {
   const THREE = await loadThree(), $ = id => document.getElementById(id);
   const screen = $("cake-screen"), editor = $("studio-editor"), status = $("workshop-status");
   screen.dataset.motion="arriving";screen.dataset.expansion="0";screen.dataset.auto="false";
-  $("studio-rotate").setAttribute("aria-pressed","true");$("studio-effects").setAttribute("aria-pressed","true");
+  $("studio-rotate").setAttribute("aria-pressed","true");
+  $("studio-effects").setAttribute("aria-pressed","true");
+  $("studio-effects").textContent = "关闭星河";
   const abort = new AbortController();
   const listen = (target, type, handler, options = {}) => target.addEventListener(type, handler, { ...options, signal: abort.signal });
   const compact = matchMedia("(max-width: 700px)").matches;
@@ -22,16 +26,13 @@ export async function createWorkshop(container) {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) state = normalizeDesign(JSON.parse(saved));
-    else {
-      const previous = localStorage.getItem("birthday-cake-atelier-v1");
-      if(previous) state = normalizeDesign({ ...JSON.parse(previous), skin: "galaxy", plate: "galaxy" });
-    }
+
   } catch { /* Browser storage is optional. */ }
   const recipient=getRecipient();
   if(recipient){
     let owner=null;try{owner=JSON.parse(localStorage.getItem(RECIPIENT_KEY)||'null');}catch{}
     const same=owner?.name===recipient.name&&owner?.year===recipient.celebrationYear&&owner?.age===recipient.birthdayAge;
-    state=normalizeDesign({...state,age:recipient.birthdayAge,...(same?{}:{candles:'number',message:cakeGreeting(recipient),recipeName:''})});
+    state=normalizeDesign({...state,age:recipient.birthdayAge,...(same?{}:{candles:'single',message:'',recipeName:''})});
   }
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6)); renderer.outputEncoding = THREE.sRGBEncoding;
@@ -44,6 +45,8 @@ export async function createWorkshop(container) {
   const turntable = new THREE.Group(); turntable.rotation.y = -.15; scene.add(turntable);
   const effects = createGalaxyEffects(THREE, scene, camera, compact);
   const backdrop=createGalaxyBackdrop(THREE,compact,effects.time,effects.glyphs);renderer.autoClear=false;
+  const sky = createCelebrationSky($("celebration-sky"));
+  let wishMessageIndex = -1;
   const timeline = new RemixTimeline();
   let model = null,outgoingModel=null,plateFadeTime=0, running = false, disposed = false, frame = 0;
   let arriving=true,arrivalTime=0;
@@ -110,11 +113,16 @@ export async function createWorkshop(container) {
     const texture=new THREE.CanvasTexture(c);texture.encoding=THREE.sRGBEncoding;return texture;
   }
   function resetWish() {blessingAt=Infinity;lit=true;held=false;wish=0;progress.value=0;model?.setLit(true);effects.setLit(Boolean(model?.flames.length));sync();}
-  function showWishLetter(){
+  function showWishLetter(advance = false){
     if(!confirmed||exploded||timeline.busy)return;
-    const letter=birthdayBlessing(recipient||{name:'今天的你',birthdayAge:state.age});
-    $('wish-letter-title').textContent=letter.title;$('wish-letter-dedication').textContent=letter.dedication;$('wish-letter-closing').textContent=letter.closing;
-    const copy=$('wish-letter-copy');copy.replaceChildren();letter.paragraphs.forEach(text=>{const p=document.createElement('p');p.textContent=text;copy.append(p);});
+    if (advance || wishMessageIndex < 0) wishMessageIndex = (wishMessageIndex + 1) % wishMessages.length;
+    const [title, message, closing] = wishMessages[wishMessageIndex];
+    $("wish-letter-title").textContent = title;
+    $("wish-letter-dedication").textContent = "写给 " + recipient.name;
+    $("wish-letter-closing").textContent = closing;
+    const paragraph = document.createElement("p");
+    paragraph.textContent = message;
+    $("wish-letter-copy").replaceChildren(paragraph);
     const dialog=$('wish-letter-dialog');if(!dialog.open){dialog.showModal();dialog.scrollTop=0;$('wish-letter-title').focus({preventScroll:true});}
   }
   function bake(design, entrance = 1,keepPlate=false) {
@@ -139,7 +147,7 @@ export async function createWorkshop(container) {
     if(timeline.busy){queued=state;return;}
     timeline.begin(state,exploded,expansion);screen.dataset.motion="shuffling";sync();
   }
-  function change(patch) {requestDesign({...state,...patch});}
+  function change(patch) {requestDesign({...state,...patch,...(patch.shape === "apple" ? { layers: 1 } : {})});}
   function randomize() {
     if(timeline.busy)return;
     let next=randomDesign(state);
@@ -148,20 +156,20 @@ export async function createWorkshop(container) {
   }
   function setEditing(value) {
     editing=value;held=false;editor.hidden=!value;screen.classList.toggle("is-editing",value);
-    if(value){exploded=true;confirmed=false;autoRemix=false;resetWish();status.textContent="拆开随机会一直悬浮，喜欢了再手动合上";}
+    if(value){exploded=true;confirmed=false;autoRemix=false;resetWish();status.textContent="挑好喜欢的搭配，点「用这个蛋糕去许愿」即可合上并确认";}
     else status.textContent=confirmed?"蛋糕已确认，准备许下你的心愿吧":(exploded?"部件保持拆开，点合上后再确认蛋糕":"合上随机会保持完整，满意后确认这份蛋糕");
     sync();$(value?"tab-layers":"studio-edit").focus({preventScroll:true});
   }
   function toggleOpen(){exploded=!exploded;confirmed=false;resetWish();sync();status.textContent=exploded?'部件已拆开，可以一直随机搭配':'正在合上，满意后点击确认蛋糕';}
   function confirmCake(){
-    if(exploded||expansion>.02||timeline.busy||queued)return;
-    confirmed=true;autoRemix=false;resetWish();setEditing(false);sync();
+    if(arriving||timeline.busy||queued)return;
+    exploded=false;confirmed=true;autoRemix=false;resetWish();setEditing(false);sync();
     status.textContent=state.candles==='none'?'这份蛋糕定好了，愿今天的你甜甜的 ♡':'这份蛋糕定好了，长按按钮或空格许愿吧 ♡';
     $(state.candles==='none'?'studio-edit':'studio-wish').focus({preventScroll:true});
   }
   function resize() {
     const rect=container.getBoundingClientRect();if(!rect.width||!rect.height)return;
-    width=rect.width;height=rect.height;renderer.setSize(width,height);
+    width=rect.width;height=rect.height;renderer.setSize(width,height);sky.resize(width,height);
   }
   function layoutCamera(dt) {
     viewTop=editing?80:(height<600?65:150);
@@ -203,7 +211,13 @@ export async function createWorkshop(container) {
   ["studio-random","galaxy-random"].forEach(id=>listen($(id),"click",randomize));
   ['studio-auto','studio-auto-edit'].forEach(id=>listen($(id),'click',()=>setAuto(!autoRemix)));
   listen($("studio-rotate"),"click",()=>{automatic=!automatic;$("studio-rotate").setAttribute("aria-pressed",String(automatic));});
-  listen($("studio-effects"),"click",()=>{effects.setEnabled(!effects.enabled,model);$("studio-effects").setAttribute("aria-pressed",String(effects.enabled));});
+  listen($("studio-effects"), "click", () => {
+    const galaxyEnabled = !effects.enabled;
+    effects.setEnabled(galaxyEnabled, model);
+    $("studio-effects").setAttribute("aria-pressed", String(galaxyEnabled));
+    $("studio-effects").textContent = galaxyEnabled ? "关闭星河" : "打开星河";
+    sky.setActive(!galaxyEnabled);
+  });
   listen($("studio-relight"),"click",()=>{resetWish();effects.burst();status.textContent="星光重新点亮，再许一个心愿吧";});
   const wishButton=$("studio-wish");
   listen(wishButton,"pointerdown",e=>{if(e.button!==0||!confirmed||!lit||timeline.busy||exploded)return;e.preventDefault();held=true;wishButton.setPointerCapture(e.pointerId);});
@@ -220,7 +234,7 @@ export async function createWorkshop(container) {
   listen(container,"wheel",e=>{e.preventDefault();zoom=THREE.MathUtils.clamp(zoom*Math.exp(-e.deltaY*.001),.65,1.65);},{passive:false});
   listen(window,"blur",()=>{held=false;pointers.clear();});
   const nameDialog=$('recipe-name-dialog');
-  listen($('studio-letter'),'click',showWishLetter);
+  listen($('studio-letter'),'click',() => showWishLetter());
   listen($('wish-letter-close'),'click',()=>{$('wish-letter-dialog').close();$('studio-letter').focus({preventScroll:true});});
   listen($('wish-letter-again'),'click',()=>{$('wish-letter-dialog').close();resetWish();effects.burst();$('studio-wish').focus({preventScroll:true});status.textContent='星光重新点亮，再许一个心愿吧';});
   listen($('recipe-name-open'),'click',()=>{if(!confirmed||timeline.busy||exploded)return;$('recipe-name-input').value=state.recipeName||suggestRecipeName(state);nameDialog.showModal();$('recipe-name-input').focus();$('recipe-name-input').select();});
@@ -268,8 +282,8 @@ export async function createWorkshop(container) {
     screen.dataset.plateY=((model.parts.find(p=>p.dropRank===0)?.group.position.y??0)+model.root.position.y).toFixed(3);
     if(result||wasArriving||!screen.dataset.layers)screen.dataset.layers=JSON.stringify(model.parts.filter(p=>p.dropRank>0).map(p=>({name:p.group.name,rank:p.dropRank,offset:+p.arrivalOffset.toFixed(3),progress:+p.arrivalProgress.toFixed(3),visible:p.group.visible})));
     const target=exploded?1:0;expansion+=(target-expansion)*(1-Math.exp(-dt*5));
-    const canConfirm=!arriving&&!exploded&&expansion<.02&&!timeline.busy&&!queued;
-    ['studio-confirm','studio-done'].forEach(id=>{$(id).disabled=!canConfirm;$(id).title=exploded?'先手动合上蛋糕，再确认':timeline.busy?'换装中，稍等一下':'确认这份蛋糕后开启许愿';});
+    const canConfirm=!arriving&&!timeline.busy&&!queued;
+    ['studio-confirm','studio-done'].forEach(id=>{$(id).disabled=!canConfirm;$(id).title=canConfirm?'合上并确认蛋糕，开始许愿':'蛋糕准备中，请稍候';});
     model.setExplode(expansion,time);if(automatic&&!pointers.size)turntable.rotation.y+=dt*(timeline.busy?.18:.10);
     screen.dataset.expansion=expansion.toFixed(3);screen.dataset.auto=String(autoRemix);screen.dataset.motion??="idle";
     layoutCamera(dt);scene.updateMatrixWorld(true);effects.update(time);
@@ -277,14 +291,15 @@ export async function createWorkshop(container) {
       wish=THREE.MathUtils.clamp(wish+(held?48:-22)*dt,0,100);progress.value=wish;
       if(wish===100){lit=false;held=false;model.setLit(false);effects.setLit(false);autoRemix=false;effects.burst();blessingAt=time+.85;sync();status.textContent=recipient?`${recipient.name}，心愿已收好。还有一封祝福，想交给你 ♡`:"心愿已收好，愿你所愿，皆能如愿 ♡";}
     }
-    if(time>=blessingAt&&!document.querySelector('dialog[open]')){blessingAt=Infinity;showWishLetter();}
-    renderFrame();frame=requestAnimationFrame(tick);
+    if(time>=blessingAt&&!document.querySelector('dialog[open]')){blessingAt=Infinity;showWishLetter(true);}
+    sky.render(dt);renderFrame();frame=requestAnimationFrame(tick);
   }
   function pause(){running=false;cancelAnimationFrame(frame);held=false;pointers.clear();}
   function resume(){if(disposed||running||document.hidden)return;running=true;last=performance.now();resize();frame=requestAnimationFrame(tick);}
   listen(document,"visibilitychange",()=>{if(document.hidden)pause();else if(!screen.hidden)resume();});
   listen(renderer.domElement,"webglcontextlost",e=>{e.preventDefault();pause();status.textContent="星河画面暂时中断，请返回爱心后刷新重试";});
   const observer=new ResizeObserver(resize);observer.observe(container);
+  sky.setActive(false);
   editor.hidden=true;screen.classList.remove("is-editing");sync();bake(state,0);resize();
   if(recipient)save();
   status.textContent=recipient?`${recipient.name}，欢迎来到你的${recipient.birthdayAge}岁生日星河`:"愿你的心愿，都在这片星河里闪闪发亮";

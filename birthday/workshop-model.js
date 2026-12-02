@@ -1,15 +1,17 @@
-import { CATALOG, COLOR_SETS, SWATCHES } from "./cake-catalog.js?v=1";
+import { CATALOG, COLOR_SETS, SWATCHES } from "./cake-catalog.js?v=2";
 import { MOODS, recipeName } from "./cake-inspiration.js?v=1";
 import { layerArrival,arrivalDuration } from './cake-arrival.js?v=2';
+import { buildAppleCake } from './apple-cake.js?v=1';
 import { prepareCakeOpacity } from './cake-opacity.js?v=1';
 export { SWATCHES };
-export const DEFAULT_DESIGN = Object.freeze({ layers: 1, shape: "round", colors: ["#253db0", "#aa69d1", "#ed81b2"], skin: "galaxy", cream: "#fff3de", creamStyle: "pearls", topping: "stars", sprinkles: true, candles: "single", age: 18, plate: "galaxy", message: "", mood: "starlit", recipeName: "" });
+export const DEFAULT_DESIGN = Object.freeze({ layers: 1, shape: "apple", colors: ["#eb829c", "#aa69d1", "#ed81b2"], skin: "galaxy", cream: "#fff3de", creamStyle: "drip", topping: "none", sprinkles: true, candles: "single", age: 18, plate: "galaxy", message: "", mood: "starlit", recipeName: "" });
 const choices = Object.fromEntries(Object.entries(CATALOG).map(([key,items])=>[key,items.map(item=>item[0])]));
 export function normalizeDesign(value = {}) {
   if (!value || typeof value !== "object") value = {};
   const color = (v, fallback) => /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
   const out = { ...DEFAULT_DESIGN, ...value };
   out.layers = Math.max(1, Math.min(3, Math.round(Number(value.layers) || DEFAULT_DESIGN.layers)));
+  if (out.shape === "apple" && out.layers > 1) out.shape = "round";
   out.colors = DEFAULT_DESIGN.colors.map((fallback, i) => color(value.colors?.[i], fallback));
   out.cream = color(value.cream, DEFAULT_DESIGN.cream);
   Object.keys(choices).forEach(key => { if (!choices[key].includes(out[key])) out[key] = DEFAULT_DESIGN[key]; });
@@ -26,7 +28,7 @@ export function randomDesign(previous, random = Math.random) {
   const pick = values => values[Math.floor(random() * values.length)];
   const mood=MOODS[previous?.mood], inspired=mood&&previous.mood!=='starlit';
   const palettes=inspired?[mood.colors,[mood.colors[1],mood.colors[2],mood.colors[0]],[mood.colors[2],mood.colors[0],mood.colors[1]]]:COLOR_SETS;
-  return normalizeDesign({ ...previous, layers: pick([1,1,2,3]), shape: pick(choices.shape), colors: [...pick(palettes)], skin: pick(inspired?mood.skins:choices.skin), cream: inspired?mood.cream:pick(["#fff3de","#fff2f5","#eee8fb","#f4d1aa","#b8eadc","#ffc6dd"]), creamStyle: pick(choices.creamStyle.filter(v=>v!=="none")), topping: pick(choices.topping.filter(v=>v!=="none")), sprinkles: random()>.2, candles: pick(choices.candles.filter(v=>v!=="none")), plate: pick(choices.plate.filter(v=>v!=="none")) });
+  return normalizeDesign({ ...previous, layers: pick([1,1,2,3]), shape: pick(choices.shape.filter(shape => shape !== "apple")), colors: [...pick(palettes)], skin: pick(inspired?mood.skins:choices.skin), cream: inspired?mood.cream:pick(["#fff3de","#fff2f5","#eee8fb","#f4d1aa","#b8eadc","#ffc6dd"]), creamStyle: pick(choices.creamStyle.filter(v=>v!=="none")), topping: pick(choices.topping.filter(v=>v!=="none")), sprinkles: random()>.2, candles: pick(choices.candles.filter(v=>v!=="none")), plate: pick(choices.plate.filter(v=>v!=="none")) });
 }
 
 // Entire cake is generated from geometry. No downloaded cake models or textures.
@@ -75,7 +77,7 @@ export function buildCakeModel(THREE, input, labelTexture = null, random = Math.
   }
   function boundary(r, a) {
     if(r===0)return [0,0];
-    if(design.shape==="round")return [r*Math.cos(a),r*Math.sin(a)];
+    if(design.shape==="round" || design.shape==="apple")return [r*Math.cos(a),r*Math.sin(a)];
     if(design.shape==='square'){const rr=r*.82/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));return [rr*Math.cos(a),rr*Math.sin(a)];}
     if(design.shape==='hexagon'){const rr=r*Math.cos(Math.PI/6)/Math.cos((a+Math.PI/6)%(Math.PI/3)-Math.PI/6);return [rr*Math.cos(a),rr*Math.sin(a)];}
     if(design.shape==='flower'){const rr=r*(.88+.12*Math.cos(a*6));return [rr*Math.cos(a),rr*Math.sin(a)];}
@@ -111,9 +113,10 @@ export function buildCakeModel(THREE, input, labelTexture = null, random = Math.
       mesh(new THREE.CylinderGeometry(.26,.45,.48,32),plateMat,plate,0,-.2,0);mesh(lathe(1.05,.09),gold,plate,0,-.5,0);
     }
   }
+  const apple = design.shape === "apple";
   const base = design.plate === "none" ? .04 : .2;
   const radius = design.layers === 1 ? 1.65 : design.layers === 2 ? 1.83 : 2;
-  const layerHeight = design.layers === 1 ? 1.4 : .86;
+  const layerHeight = apple ? 1.88 : design.layers === 1 ? 1.4 : .86;
   const topY = base + design.layers * layerHeight;
   const topRadius = radius - (design.layers - 1) * .34;
   function rosette(parent, x, y, z, scale = 1) {
@@ -153,7 +156,10 @@ export function buildCakeModel(THREE, input, labelTexture = null, random = Math.
     }
     instanced.castShadow = true; parent.add(instanced);
   }
-  for (let i = 0; i < design.layers; i++) {
+  if (apple) {
+    buildAppleCake(THREE, design, part("第1层苹果", base, 0), random);
+  }
+  for (let i = 0; !apple && i < design.layers; i++) {
     const r = radius - i * .34;
     const layerRoot = part(`第${i + 1}层`, base + i * layerHeight, i * 1.5);
     const layer = new THREE.Group(); layer.scale.y = layerHeight / .86; layerRoot.add(layer);
@@ -273,7 +279,7 @@ export function buildCakeModel(THREE, input, labelTexture = null, random = Math.
       } else sweet(type,decorations,x,z,a,i);
     }
   }
-  const lights = part("蜡烛", topY, design.layers * 1.5 + 1.9);
+  const lights = part("蜡烛", topY - (apple ? .22 : 0), design.layers * 1.5 + 1.9);
   function flame(x, y, z) {
     if (options.flame) { flames.push(options.flame(lights, x, y, z,design.candles)); return; }
     const geometry = shared("flame", () => new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(.065, .025), new THREE.Vector2(.105, .13), new THREE.Vector2(.075, .27), new THREE.Vector2(.025, .38), new THREE.Vector2(0, .45)], 16));

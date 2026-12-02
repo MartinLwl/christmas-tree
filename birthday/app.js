@@ -11,13 +11,6 @@ const palettes = [
   ["#fffcf5", "#f5e8cc", "#b79961"],
   ["#fff9f6", "#f6e0d5", "#bb8b76"],
 ];
-const messages = [
-  "希望你永远做自己", "愿你所愿，皆能如愿", "新的一岁，闪闪发光",
-  "愿快乐与你不期而遇", "愿你被这个世界温柔以待", "每一天，都值得被珍藏",
-  "愿你眼里，始终有光", "祝你自由，也祝你勇敢", "愿生活，满是小确幸",
-  "慢慢长大，好好爱自己", "愿你一路繁花，岁岁欢喜", "愿你永远热烈而明亮",
-  "愿所有美好，都奔向你", "愿你平安喜乐，万事胜意", "生日快乐，今天你最大",
-];
 
 // 计算半边后按等弧长取点，再接上左半边；顺序始终为右下、左上。
 function heartPoints(count, width, height, cardWidth, cardHeight) {
@@ -55,11 +48,10 @@ const experience = document.getElementById("experience");
 const endScreen = document.getElementById("end-screen");
 const controls = document.getElementById("controls");
 const status = document.getElementById("status");
-const introScreen = document.getElementById("intro-screen");
 const cakeScreen = document.getElementById("cake-screen");
 const cakeEntry = document.getElementById("enter-cake");
-const identityScreen = document.getElementById('identity-screen');
 let recipient = null;
+let cardMessages = [];
 let cake = null;
 let cakeNavigation = 0;
 let frame = 0;
@@ -167,9 +159,8 @@ function createCard(index) {
   const palette = palettes[index % palettes.length];
   ["--paper-top", "--paper-bottom", "--accent"].forEach((property, i) => node.style.setProperty(property, palette[i]));
   node.style.zIndex = index + 1;
-  node.innerHTML = '<div class="card-header"><span class="card-heart" aria-hidden="true">♡</span><span class="card-label">一份小小的祝福</span><button class="card-close" type="button" aria-label="收起这张祝福卡片">×</button></div><p class="card-message"></p><span class="card-footer" aria-hidden="true">HAPPY BIRTHDAY</span>';
-  const namedMessages=recipient?[`${recipient.name}，生日快乐`,`${recipient.name}，愿你自在勇敢`,`${recipient.birthdayAge}岁，继续闪闪发光`,messages[3],`${recipient.name}，愿你平安喜乐`,messages[5],`${recipient.name}，眼里始终有光`,messages[7],messages[8],`${recipient.name}，好好爱自己`,messages[10],messages[11],`${recipient.name}，美好都奔向你`,messages[13],`${recipient.birthdayAge}岁生日，今天你最大`]:messages;
-  const message=namedMessages[index % namedMessages.length];
+  node.innerHTML = '<div class="card-header"><span class="card-heart" aria-hidden="true">♡</span><span class="card-label">生日快乐</span><button class="card-close" type="button" aria-label="收起这张祝福卡片">×</button></div><p class="card-message"></p><span class="card-footer" aria-hidden="true">HAPPY BIRTHDAY</span>';
+  const message = cardMessages[index];
   node.querySelector(".card-message").textContent = message;
   node.classList.toggle('personal-long',Array.from(message).length>19);
   node.title=message;
@@ -183,7 +174,7 @@ function createCard(index) {
 }
 
 function replay() {
-  if(!recipient){document.getElementById('birthday-name').focus({preventScroll:true});return;}
+  if (!recipient) return;
   cakeNavigation++;
   cake?.pause();
   cakeScreen.hidden = true;
@@ -194,8 +185,6 @@ function replay() {
   cards.classList.remove("beating");
   generation++;
   active = true;
-  introScreen.hidden = true;
-  document.body.classList.remove("awaiting-start");
   document.querySelector(".page-header").inert = false;
   document.querySelector(".page-header").hidden = false;
   experience.inert = false;
@@ -267,7 +256,7 @@ async function enterCake() {
   try {
     if (!cake) {
       document.getElementById("workshop-status").textContent = "正在把星光，变成你的蛋糕…";
-      const { createWorkshop: createCake } = await import("./workshop.js?v=9");
+      const { createWorkshop: createCake } = await import("./workshop.js?v=10");
       if (navigation !== cakeNavigation) return;
       const created = await createCake(document.getElementById("workshop-canvas"));
       if (navigation !== cakeNavigation) { created.dispose(); return; }
@@ -297,40 +286,6 @@ function backToHeart() {
   cakeEntry.focus({ preventScroll: true });
 }
 
-function startExperience(withMusic) {
-  if (!recipient || introScreen.hidden) return;
-  // 在用户点击的同一次事件内开启音频，避免被浏览器的自动播放规则拦截。
-  if (withMusic && BACKGROUND_MUSIC.src) setMusic(true);
-  replay();
-  document.getElementById("replay").focus({ preventScroll: true });
-}
-
-document.getElementById("start").addEventListener("click", () => startExperience(true));
-document.getElementById('identity-form').addEventListener('submit',async event=>{
-  event.preventDefault();
-  const button=document.getElementById('identity-submit'),nameInput=document.getElementById('birthday-name'),dateInput=document.getElementById('birthday-password'),error=document.getElementById('identity-error');
-  if(button.disabled)return;button.disabled=true;error.textContent='';nameInput.removeAttribute('aria-invalid');dateInput.removeAttribute('aria-invalid');
-  try{
-    const [profile,interaction]=await Promise.all([import('./birthday-profile.js?v=2'),import('./heart-cards.js?v=1')]);
-    const next=profile.createBirthdayProfile(nameInput.value,dateInput.value);profile.setRecipient(next);recipient=next;
-    cardInteraction??=interaction.createCardInteraction({cards,stage,getNodes:()=>nodes,getPositions:()=>positions,getCardSize:()=>({width:cardWidth,height:cardHeight}),position:positionCard,onStatus:text=>status.textContent=text});
-    document.getElementById('recipient-greeting').textContent=`只送给 ${next.name}`;
-    document.getElementById('recipient-heart-note').textContent=`愿你的${next.birthdayAge}岁，自由、明亮、满是欢喜`;
-    document.getElementById('intro-description').textContent=`给${next.name}的${next.birthdayAge}岁生日惊喜`;
-    document.getElementById('cake-recipient-line').textContent=`${next.name}的${next.birthdayAge}岁生日，愿每一个心愿都有星光回应`;
-    document.title=`${next.name}，${next.birthdayAge}岁生日快乐`;
-    identityScreen.hidden=true;identityScreen.inert=true;introScreen.hidden=false;introScreen.inert=false;dateInput.value='';
-    document.body.classList.remove('awaiting-identity');document.getElementById('start').focus({preventScroll:true});
-  }catch(reason){
-    error.textContent=reason instanceof Error?reason.message:'入口暂未打开成功，请再试一次。';
-    const field=nameInput.value.trim()?dateInput:nameInput;field.setAttribute('aria-invalid','true');field.focus({preventScroll:true});
-  }finally{button.disabled=false;}
-});
-document.getElementById('birthday-password-toggle').addEventListener('click',()=>{
-  const input=document.getElementById('birthday-password'),button=document.getElementById('birthday-password-toggle'),show=input.type==='password';
-  input.type=show?'text':'password';button.textContent=show?'隐藏':'显示';button.setAttribute('aria-pressed',String(show));button.setAttribute('aria-label',show?'隐藏生日':'显示生日');
-});
-document.getElementById("start-quiet").addEventListener("click", () => startExperience(false));
 document.getElementById("replay").addEventListener("click", replay);
 document.getElementById("restart").addEventListener("click", replay);
 document.getElementById("exit").addEventListener("click", exit);
@@ -355,16 +310,35 @@ document.addEventListener("keydown", event => {
   if (document.querySelector('dialog[open]')) return;
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.target.matches("input, textarea, select")) return;
-  if (event.key.toLowerCase() === "r" && introScreen.hidden && cakeScreen.hidden) replay();
+  if (event.key.toLowerCase() === "r" && recipient && cakeScreen.hidden) replay();
   if (event.key === "Escape" && active) {
     if (!cakeScreen.hidden) backToHeart(); else exit();
   }
 });
 new ResizeObserver(layout).observe(stage);
 updateMusicButton();
-if (!BACKGROUND_MUSIC.src) {
-  document.getElementById("intro-title").textContent = "点击开启祝福";
-  document.getElementById("start-quiet").hidden = true;
+initializeBirthday().catch(error => {
+  status.textContent = '祝福暂时没有加载成功，请刷新页面。';
+  console.error(error);
+});
+
+async function initializeBirthday() {
+  const [profile, interaction, writing] = await Promise.all([
+    import('./birthday-profile.js?v=3'),
+    import('./heart-cards.js?v=1'),
+    import('./birthday-messages.js?v=1')
+  ]);
+  // This is a keepsake for the 26th birthday; no full birth date is published.
+  recipient = Object.freeze({ name: '萍', birthdayAge: 26, celebrationYear: 2026 });
+  profile.setRecipient(recipient);
+  cardMessages = writing.cardMessages;
+  cardInteraction = interaction.createCardInteraction({
+    cards, stage, getNodes: () => nodes, getPositions: () => positions,
+    getCardSize: () => ({width: cardWidth, height: cardHeight}),
+    position: positionCard, onStatus: text => { status.textContent = text; }
+  });
+  document.getElementById('recipient-greeting').textContent = '写给萍';
+  document.getElementById('recipient-heart-note').textContent = '愿你喜欢的日子，慢慢多起来。';
+  document.getElementById('cake-recipient-line').textContent = '给萍的二十六岁';
+  replay();
 }
-else document.getElementById('intro-title').textContent='点击开启音乐与祝福';
-document.getElementById('birthday-name').focus({preventScroll:true});

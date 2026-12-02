@@ -1,6 +1,6 @@
 // One catalog drives the visible options, validation and random combinations.
 export const CATALOG = {
-  shape: [["round","圆形"],["heart","爱心"],["square","方形"],["hexagon","六角"],["flower","花瓣"],["star","星形"]],
+  shape: [["apple","苹果"],["round","圆形"],["heart","爱心"],["square","方形"],["hexagon","六角"],["flower","花瓣"],["star","星形"]],
   skin: [["galaxy","璀璨星河"],["aurora","极光幻彩"],["marble","流光云纹"],["rainbow","彩虹渐变"],["ombre","暮色渐层"],["velvet","丝绒纯色"],["chocolate","浓巧可可"]],
   creamStyle: [["rosettes","✿ 奶油裱花"],["drip","〰 流心淋面"],["pearls","○ 珍珠花边"],["ribbon","缎带波浪"],["braid","双股编织"],["chocolate","巧克力淋边"],["none","纯粹一点"]],
   topping: [["strawberry","🍓 草莓花园"],["blueberry","🫐 蓝莓时光"],["cherries","🍒 双生樱桃"],["hearts","♡ 爱心糖饰"],["stars","✧ 星星点点"],["moons","☾ 月亮糖片"],["flowers","✿ 糖霜花园"],["butterflies","蝴蝶花舞"],["macarons","马卡龙"],["chocolate","巧克力砖"],["balls","彩色糖球"],["snowflakes","雪花晶片"],["crown","小小皇冠"],["mixed","缤纷混搭"],["none","留一点空白"]],
