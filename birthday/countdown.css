@@ -6,7 +6,7 @@
   place-items: center;
   isolation: isolate;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 48%, #32202d 0%, #151421 38%, #090c15 83%);
+  background: radial-gradient(ellipse at 50% 48%, #5b2d3c 0%, #23182c 35%, #111223 62%, #080b16 92%);
   transition: opacity .28s ease-out;
 }
 
@@ -60,12 +60,64 @@
 }
 
 .countdown-candle {
-  --candle-size: clamp(130px, 43vmin, 310px);
+  --candle-size: clamp(130px, 48vmin, 320px);
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   transform: translateY(-2vh);
 }
+
+.countdown-orbit {
+  position: absolute;
+  width: min(84vmin, 650px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(circle, #ffa96b30, #bc699521 43%, transparent 70%);
+}
+
+.countdown-orbit::before,
+.countdown-orbit::after {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  background: conic-gradient(from 42deg, transparent 7%, #ffd19d95 17%, #ffc39608 30%, transparent 47%, #fcb8dc90 55%, #a994f43b 66%, transparent 82%);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px));
+  animation: birthday-orbit 6s linear infinite;
+}
+
+.countdown-orbit::after {
+  inset: 12%;
+  animation: birthday-orbit 8s linear infinite reverse;
+  opacity: .7;
+}
+
+.countdown-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.countdown-sparks span {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  width: var(--size);
+  height: var(--size);
+  color: #ffdc9d;
+  background: currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 10px currentColor;
+  opacity: 0;
+  animation: birthday-confetti 840ms var(--delay) cubic-bezier(.15,.68,.18,1) both;
+}
+
+.countdown-sparks span:nth-child(3n) { color: #ef96c2; }
+.countdown-sparks span:nth-child(5n) { color: #aeb5fd; border-radius: 1px; }
+.countdown-sparks span:nth-child(7n) { color: #fff2c9; clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%); }
 
 .countdown-flame {
   z-index: 1;
@@ -119,8 +171,17 @@
   to { transform: translateY(7px); opacity: 1; }
 }
 
+@keyframes birthday-orbit { to { transform: rotate(360deg); } }
+
+@keyframes birthday-confetti {
+  0% { transform: rotate(var(--angle)) translateX(11vmin) rotate(15deg) scale(.4); }
+  18% { opacity: .94; }
+  100% { transform: rotate(var(--angle)) translateX(var(--reach)) rotate(150deg) scale(.3); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .birthday-countdown { transition: none; }
   .countdown-sky, .countdown-flame { animation: none; }
+  .countdown-orbit::before, .countdown-orbit::after { animation: none; }
   .countdown-flame { transform: rotate(-28deg); }
 }

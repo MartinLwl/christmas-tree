@@ -65,10 +65,11 @@ let active = false;
 let heartbeatTimer = 0;
 let cardInteraction=null;
 
-const BACKGROUND_MUSIC = { src: "", title: "" };
+const BACKGROUND_MUSIC = { src: "audio/birthday-starlight.wav?v=1", title: "星光落在窗边" };
 let backgroundAudio = null;
 let musicEnabled = false;
 let musicWanted = false;
+let musicPreference = null;
 let musicRequest = 0;
 let musicFade = 0;
 
@@ -83,6 +84,7 @@ function updateMusicButton() {
   document.getElementById("music-label").textContent = musicWanted ? "静音" : "音乐";
   const cakeMusic=document.getElementById('cake-music');cakeMusic.hidden=!available;
   cakeMusic.setAttribute('aria-pressed',String(musicWanted));cakeMusic.setAttribute('aria-busy',String(musicWanted&&!musicEnabled));
+  cakeMusic.textContent = musicWanted ? '♫ 静音' : '♫ 音乐';
   cakeMusic.setAttribute('aria-label',button.title);cakeMusic.title=button.title;
 }
 
@@ -246,6 +248,7 @@ function exit() {
 
 async function enterCake() {
   if (!recipient || cakeEntry.disabled || cakeEntry.hidden || !active) return;
+  if (musicPreference !== false && !musicWanted) void setMusic(true);
   const navigation = ++cakeNavigation;
   cakeEntry.disabled = true;
   experience.hidden = true;
@@ -257,7 +260,7 @@ async function enterCake() {
   try {
     if (!cake) {
       document.getElementById("workshop-status").textContent = "正在把星光，变成你的蛋糕…";
-      const { createWorkshop: createCake } = await import("./workshop.js?v=10");
+      const { createWorkshop: createCake } = await import("./workshop.js?v=11");
       if (navigation !== cakeNavigation) return;
       const created = await createCake(document.getElementById("workshop-canvas"));
       if (navigation !== cakeNavigation) { created.dispose(); return; }
@@ -293,8 +296,12 @@ document.getElementById("exit").addEventListener("click", exit);
 cakeEntry.addEventListener("click", enterCake);
 document.getElementById("back-heart").addEventListener("click", backToHeart);
 document.getElementById("cake-exit").addEventListener("click", exit);
-document.getElementById("music").addEventListener("click", () => setMusic(!musicWanted));
-document.getElementById('cake-music').addEventListener('click',()=>setMusic(!musicWanted));
+function toggleMusic() {
+  musicPreference = !musicWanted;
+  void setMusic(musicPreference);
+}
+document.getElementById("music").addEventListener("click", toggleMusic);
+document.getElementById('cake-music').addEventListener('click', toggleMusic);
 const musicReadingObserver=new MutationObserver(()=>{if(musicWanted&&musicEnabled)fadeMusicTo(musicVolume(),600);});
 ['card-reader','wish-letter-dialog'].forEach(id=>musicReadingObserver.observe(document.getElementById(id),{attributes:true,attributeFilter:['open']}));
 window.addEventListener('pagehide',()=>setMusic(false,true));
@@ -332,8 +339,26 @@ Promise.all([initializeBirthday(), playCountdown()]).then(() => {
 
 async function playCountdown() {
   const digit = document.getElementById("countdown-digit");
+  const sparks = document.getElementById("countdown-sparks");
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (const value of [3, 2, 1]) {
     digit.textContent = digit.dataset.digit = String(value);
+    if (!reduceMotion) {
+      const particles = Array.from({ length: 30 }, (_, i) => {
+        const spark = document.createElement('span');
+        spark.style.setProperty('--angle', `${i * 12 + ((i * 17 + value * 13) % 11)}deg`);
+        spark.style.setProperty('--reach', `${24 + (i * 13 % 24)}vmin`);
+        spark.style.setProperty('--size', `${2 + (i % 4) * 1.25}px`);
+        spark.style.setProperty('--delay', `${(i % 6) * 22}ms`);
+        return spark;
+      });
+      sparks.replaceChildren(...particles);
+      digit.animate?.([
+        { transform: 'scale(.87)', opacity: .55 },
+        { transform: 'scale(1.045)', opacity: 1, offset: .45 },
+        { transform: 'scale(1)', opacity: 1 }
+      ], { duration: 420, easing: 'cubic-bezier(.17,.67,.29,1)' });
+    }
     await new Promise(resolve => setTimeout(resolve, 1000));
   }
 }

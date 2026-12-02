@@ -1,5 +1,5 @@
 import { loadThree } from "./cake.js?v=3";
-import { DEFAULT_DESIGN, SWATCHES, normalizeDesign, randomDesign, buildCakeModel } from "./workshop-model.js?v=10";
+import { DEFAULT_DESIGN, SWATCHES, normalizeDesign, randomDesign, buildCakeModel } from "./workshop-model.js?v=11";
 import { CATALOG } from "./cake-catalog.js?v=2";
 import { MOODS, suggestRecipeName, recipeName as cleanRecipeName } from "./cake-inspiration.js?v=1";
 import { createGalaxyEffects, galaxyTexture } from "./galaxy-effects.js?v=6";
@@ -29,6 +29,7 @@ export async function createWorkshop(container) {
 
   } catch { /* Browser storage is optional. */ }
   const recipient=getRecipient();
+  const defaultApple = normalizeDesign({ ...DEFAULT_DESIGN, age: recipient?.birthdayAge ?? DEFAULT_DESIGN.age });
   if(recipient){
     let owner=null;try{owner=JSON.parse(localStorage.getItem(RECIPIENT_KEY)||'null');}catch{}
     const same=owner?.name===recipient.name&&owner?.year===recipient.celebrationYear&&owner?.age===recipient.birthdayAge;
@@ -93,6 +94,10 @@ export async function createWorkshop(container) {
     $("studio-age-field").hidden=state.candles!=="number"; $("studio-age").value=state.age;
     if(document.activeElement!==$("studio-message"))$("studio-message").value=state.message;
     $("studio-random").disabled=timeline.busy||arriving; $("galaxy-random").disabled=timeline.busy||arriving;
+    const isDefaultApple = JSON.stringify(state) === JSON.stringify(defaultApple);
+    $('studio-restore').disabled = arriving || isDefaultApple;
+    $('galaxy-restore').hidden = isDefaultApple;
+    $('galaxy-restore').disabled = arriving;
     ['galaxy-explode','studio-auto','studio-auto-edit'].forEach(id=>$(id).disabled=arriving);
     ['studio-auto','studio-auto-edit'].forEach(id=>{$(id).setAttribute('aria-pressed',String(autoRemix));$(id).textContent=autoRemix?'Ⅱ 暂停随机':(id==='studio-auto'?'▷ 自动随机':'▷ 连续随机');});
     ['studio-explode','galaxy-explode'].forEach(id=>{$(id).setAttribute('aria-pressed',String(exploded));$(id).textContent=exploded?'合上 ↓':'拆开 ↑';});
@@ -148,6 +153,14 @@ export async function createWorkshop(container) {
     timeline.begin(state,exploded,expansion);screen.dataset.motion="shuffling";sync();
   }
   function change(patch) {requestDesign({...state,...patch,...(patch.shape === "apple" ? { layers: 1 } : {})});}
+  function restoreApple(event) {
+    autoRemix = false;
+    selectedLayer = 0;
+    if (!editing) exploded = false;
+    requestDesign(defaultApple);
+    status.textContent = '正在恢复默认苹果蛋糕…';
+    $(event.currentTarget.id === 'studio-restore' ? 'tab-layers' : 'studio-edit').focus({ preventScroll: true });
+  }
   function randomize() {
     if(timeline.busy)return;
     let next=randomDesign(state);
@@ -209,6 +222,7 @@ export async function createWorkshop(container) {
   ['studio-done','studio-confirm'].forEach(id=>listen($(id),'click',confirmCake));
   ['studio-explode','galaxy-explode'].forEach(id=>listen($(id),'click',toggleOpen));
   ["studio-random","galaxy-random"].forEach(id=>listen($(id),"click",randomize));
+  ['studio-restore','galaxy-restore'].forEach(id => listen($(id), 'click', restoreApple));
   ['studio-auto','studio-auto-edit'].forEach(id=>listen($(id),'click',()=>setAuto(!autoRemix)));
   listen($("studio-rotate"),"click",()=>{automatic=!automatic;$("studio-rotate").setAttribute("aria-pressed",String(automatic));});
   listen($("studio-effects"), "click", () => {

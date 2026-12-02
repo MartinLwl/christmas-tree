@@ -1,7 +1,7 @@
 import { CATALOG, COLOR_SETS, SWATCHES } from "./cake-catalog.js?v=2";
 import { MOODS, recipeName } from "./cake-inspiration.js?v=1";
 import { layerArrival,arrivalDuration } from './cake-arrival.js?v=2';
-import { buildAppleCake } from './apple-cake.js?v=1';
+import { buildAppleCake } from './apple-cake.js?v=2';
 import { prepareCakeOpacity } from './cake-opacity.js?v=1';
 export { SWATCHES };
 export const DEFAULT_DESIGN = Object.freeze({ layers: 1, shape: "apple", colors: ["#eb829c", "#aa69d1", "#ed81b2"], skin: "galaxy", cream: "#fff3de", creamStyle: "drip", topping: "none", sprinkles: true, candles: "single", age: 18, plate: "galaxy", message: "", mood: "starlit", recipeName: "" });

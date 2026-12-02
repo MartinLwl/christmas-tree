@@ -9,15 +9,17 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <title>萍，生日快乐</title>
   <link rel="stylesheet" href="style.css?v=11">
-  <link rel="stylesheet" href="galaxy.css?v=6">
+  <link rel="stylesheet" href="galaxy.css?v=7">
   <link rel="stylesheet" href="birthday-gift.css?v=2">
-  <link rel="stylesheet" href="countdown.css?v=1">
-  <script src="app.js?v=18" defer></script>
+  <link rel="stylesheet" href="countdown.css?v=2">
+  <script src="app.js?v=19" defer></script>
 </head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
   <section id="birthday-countdown" class="birthday-countdown" aria-label="生日祝福倒计时">
     <div class="countdown-sky" aria-hidden="true"></div>
+    <div class="countdown-orbit" aria-hidden="true"></div>
+    <div id="countdown-sparks" class="countdown-sparks" aria-hidden="true"></div>
     <div class="countdown-candle" aria-hidden="true">
       <span class="countdown-flame"></span>
       <span class="countdown-wick"></span>
@@ -51,7 +53,7 @@
     <aside id="studio-editor" class="galaxy-editor" aria-label="组装蛋糕" hidden>
       <div class="editor-toolbar">
         <nav class="studio-tabs" aria-label="制作分类"><button id="tab-inspiration" data-panel="inspiration" aria-pressed="false">灵感</button><button id="tab-layers" data-panel="layers" aria-pressed="true">蛋糕层</button><button id="tab-cream" data-panel="cream" aria-pressed="false">奶油</button><button id="tab-toppings" data-panel="toppings" aria-pressed="false">装饰</button><button id="tab-wish" data-panel="wish" aria-pressed="false">写字</button><button id="tab-candles" data-panel="candles" aria-pressed="false">蜡烛</button><button id="tab-plate" data-panel="plate" aria-pressed="false">底盘</button></nav>
-        <div class="editor-actions"><button id="studio-random" class="galaxy-button">⚄ 随机</button><button id="studio-explode" class="galaxy-button" aria-pressed="true">合上 ↓</button><button id="studio-auto-edit" class="galaxy-button" aria-pressed="false">▷ 连续随机</button><button id="studio-export" class="galaxy-button">导出</button><button id="studio-done" class="galaxy-primary">用这个蛋糕去许愿 →</button></div>
+        <div class="editor-actions"><button id="studio-random" class="galaxy-button">⚄ 随机</button><button id="studio-restore" class="galaxy-button restore-apple">恢复默认苹果</button><button id="studio-explode" class="galaxy-button" aria-pressed="true">合上 ↓</button><button id="studio-auto-edit" class="galaxy-button" aria-pressed="false">▷ 连续随机</button><button id="studio-export" class="galaxy-button">导出</button><button id="studio-done" class="galaxy-primary">用这个蛋糕去许愿 →</button></div>
       </div>
         <div class="studio-editor-body">
           <div id="panel-inspiration" class="studio-panel inspiration-panel" aria-labelledby="tab-inspiration" hidden><div class="inspiration-intro"><span class="inspiration-kicker">SWEET LITTLE MOODS</span><h2>今晚，想把喜欢调成什么颜色？</h2><p>选一种心情，蛋糕与身边的星光会一起回应。</p></div><div id="inspiration-choices" class="inspiration-choices" role="group" aria-label="心情灵感"></div></div>
@@ -84,11 +86,12 @@
     </aside>
     <div id="galaxy-controls" class="galaxy-controls" aria-label="星河播放控制">
       <button id="galaxy-random" class="galaxy-button">⚄ 随机变一份</button>
+      <button id="galaxy-restore" class="galaxy-button restore-apple" hidden>恢复苹果</button>
       <button id="galaxy-explode" class="galaxy-button" aria-pressed="false">拆开 ↑</button>
       <button id="studio-auto" class="galaxy-button" aria-pressed="false">▷ 自动随机</button>
       <button id="studio-rotate" class="galaxy-button" aria-pressed="true" aria-label="自动旋转">↻</button>
       <button id="studio-effects" class="galaxy-button" aria-pressed="true">关闭星河</button>
-      <button id="cake-music" class="galaxy-button" type="button" aria-pressed="false" aria-label="播放背景音乐" hidden>♫</button>
+      <button id="cake-music" class="galaxy-button" type="button" aria-pressed="false" aria-label="播放背景音乐" hidden>♫ 音乐</button>
       <button id="studio-confirm" class="galaxy-primary">用这个蛋糕去许愿 →</button>
       <button id="studio-wish" class="galaxy-button" hidden>长按许愿 ♡</button>
       <button id="studio-relight" class="galaxy-button" hidden>再点亮 ↻</button>

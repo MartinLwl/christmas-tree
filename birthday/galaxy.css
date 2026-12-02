@@ -56,3 +56,6 @@
 .celebration-sky{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
 .editor-actions #studio-done{min-height:42px;background:#f2cfdf;color:#211225;padding-inline:18px;white-space:normal}
 #studio-effects{min-height:36px}
+.galaxy-button.restore-apple{color:#ffdcba;border-color:#ffd0a05c;background:#512c4366}
+#cake-music[aria-pressed="true"]{color:#f6d8b1;border-color:#edc09569}
+@media(max-width:480px){.editor-actions .restore-apple{flex:1 0 38%}.editor-actions button:not(.restore-apple){white-space:nowrap}}
